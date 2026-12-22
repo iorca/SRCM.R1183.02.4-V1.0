@@ -142,7 +142,7 @@ flowchart LR
 |---|---|---|---|
 | USB2.0 D± | A6/A7, B6/B7 | `USB2_OTG0_DP/DN` → `M1.41/40` | USB2 OTG0 |
 | SuperSpeed RX1 | B10/B11 | `DP_TX_D0N/P` → `M1.163/164` (`USB3_OTG0_SSRX1N/P`) | 直连，ESD `U10` |
-| SuperSpeed RX2 | A10/A11 | `DP_TX_D2N/P` → `M1.159/160` (`USB3_OTG0_SSRX2N/P`) | 直连，ESD `U40`（见 §8 极性差异） |
+| SuperSpeed RX2 | A10/A11 | `DP_TX_D2N/P` → `M1.159/160` (`USB3_OTG0_SSRX2N/P`) | 直连，ESD `U40`；两备选座子 P/N 定义相反，USB3 支持极性反转 |
 | SuperSpeed TX1 | A2/A3 | `TYPECTX1_P/N` → `C75`/`C90` → `DP_TX_D1P/N` → `M1.162/161` | AC 耦合，ESD `U10` |
 | SuperSpeed TX2 | B2/B3 | `TYPECTX2_P/N` → `C53`/`C48` → `DP_TX_D3P/N` → `M1.158/157` | AC 耦合，ESD `U39` |
 | CC1 / CC2 | A5 / B5 | `TYPEC_CC1` / `TYPEC_CC2`，各经 `R89`/`R90` = 5.1kΩ | 下拉配置 |
@@ -153,7 +153,7 @@ flowchart LR
 ### 4.5 USB 2.0 Host / 扩展与调试串口
 
 - `USB3` (`HC-USB2.0-L195-02P`, USB-A 2.0) 与 `CN1` (`HC-1.25-4PWT`, 1.25mm 4P) 并行接 `USB2_OTG1_DP/DN` → `M1.37/38`，VBUS 由 `U42` LDO 输出。
-- `H1` (`PZ254V-12-4P`, 2.54mm 2×2P 排针，丝印 `T/R`)：pin1 `VCC3V3`、pin2 `LINUX_RX_T`、pin3 `GND`、pin4 `LINUX_TX_T`，带 `D7`/`D8` (`HPESDNC2FD5VBS`) ESD 保护。
+- `H1` (`PZ254V-12-4P`, 2.54mm 2×2P 排针，丝印 `T/R`)：pin1 `VCC3V3`、pin2 `LINUX_RX_T`、pin3 `GND`、pin4 `LINUX_TX_T`。`LINUX_TX_T` 经 `R126` 1kΩ → `UART0_TXD` (`M1.193`)，`LINUX_RX_T` 经 `R127` 1kΩ → `UART0_RXD` (`M1.194`)，两线各经 `R137`/`R138` 4.7kΩ 上拉至 `VCC3V3`，带 `D7`/`D8` (`HPESDNC2FD5VBS`) ESD 保护。
 
 ### 4.6 M.2 M-Key PCIe 2.0 ×1（`U95` / `U16`）
 
@@ -165,7 +165,18 @@ flowchart LR
 | `U16` | `PCIE1_*` | `M1.30~35` (`PCIE1_TXP/TXN/RXP/RXN/REFCLKP/REFCLKN`) | `VCC3V3_PCIE1` (`U11`/`U3`) | `LED2` 红灯 + `R33` 3.3kΩ |
 
 - 每槽仅接 x1 lane（M.2 pin 41/43/47/49）与 100 MHz REFCLK（pin 53/55），M.2 pin 5~37 的 x2/x3/x4 与 SATA 差分对悬空。
-- 控制信号 `PERST#`(pin50)、`CLKREQ#`(pin52)、`PEWAKE#`(pin54) 通过 0Ω 电阻（`R346~R348` / `R35~R37`）预留，`DEVSLP`(pin38) 经 10kΩ（`R345`/`R34`）预留，`DAS/DSS`(pin10) 经 3.3kΩ 预留；这些 0Ω 电阻外端在网表中未接核心板 GPIO，需按实际硬件版本核对。
+- 控制信号全部接核心板 `GPIO0`（经 0Ω 电阻，可按需要改为 NC 或上拉）：
+
+| M.2 座 | 信号 | 电阻 | 核心板 GPIO / 引脚 |
+|---|---|---|---|
+| `U16` (PCIe1) | `PERST#` pin50 | `R35` 0Ω | `GPIO0_C3` (`M1.191`) |
+| `U16` | `CLKREQ#` pin52 | `R36` 0Ω | `GPIO0_C4` (`M1.179`) |
+| `U16` | `PEWAKE#` pin54 | `R37` 0Ω | `GPIO0_D0` (`M1.180`) |
+| `U95` (PCIe0) | `PERST#` pin50 | `R346` 0Ω | `GPIO0_D3` (`M1.13`) |
+| `U95` | `CLKREQ#` pin52 | `R347` 0Ω | `GPIO0_C7` (`M1.14`) |
+| `U95` | `PEWAKE#` pin54 | `R348` 0Ω | `GPIO0_C6` (`M1.16`) |
+
+- `DEVSLP`(pin38) 经 `R34`/`R345` 10kΩ 上拉至各自 3.3V 电源域；`DAS/DSS`(pin10) 经 `R33`/`R32` 3.3kΩ 串 `LED2`/`LED1` 作状态指示。
 
 ### 4.7 MicroSD / TF 卡（`U4` / `SIM1`）
 
@@ -252,13 +263,16 @@ flowchart LR
 
 ## 8. 网表核验发现（打样前务必对照原理图确认）
 
-1. **ETH1 PHY 的 MDC/MDIO 交叉**：`U5` (`YT8531H-CA`, PHY1) pin13 `MDC` 接 `ETH1_MDIO_M1`、pin14 `MDIO` 接 `ETH1_MDC_M1`；而 `U17` (PHY0) pin13 `MDC` 接 `ETH0_MDC_M0`、pin14 `MDIO` 接 `ETH0_MDIO_M0` 正常。两颗同型号 PHY 接法不一致，ETH1 的 MDIO 管理总线无法访问寄存器。
-2. **Type-C 备选封装 RX2 极性相反**：`USB1.A10` = `SSRXN2-` → `DP_TX_D2P`，`USB1.A11` = `SSRXP2+` → `DP_TX_D2N`；`USB2.A10` = `SSRXn2` → `DP_TX_D2N`，`USB2.A11` = `SSRXp2` → `DP_TX_D2P`。两颗二选一贴装的座子在 SuperSpeed RX2 上极性定义相反（USB3 接收机通常支持极性反转，但需确认）。
-3. **`5V_HDMI` 网络无驱动源**：网表中 `5V_HDMI` 仅连接 `Q5.1(G)`、`R86.2`、`R92.2`，未找到与 `VCC5V` 或 HDMI 5V 的连接。若确为悬空，HDMI TX 的 CEC/DDC 电平转换与 1.8kΩ 上拉无法工作。
-4. **`VCC_3V3` 网络无驱动源**：仅连接 `R17.2`、`R18.2`（`GPIO4_C1` 上拉与 `Q1`/`Q2` 栅极上拉），与 main `VCC3V3` 不同名。需核对是否网表导出遗漏电源符号或原理图上应接到 `VCC3V3`。
-5. **`R1` 阻值字段与料号冲突**：`R1` 的 `Value` = `10Ω`，但型号 `FRC0402F1003TS` 与 Description 为 `100kΩ`。按 Value 字段作为 SD 卡 `DET` 上拉会导致强上拉，打样前以原理图/BOM 实际值为准。
-6. **M.2 控制信号 0Ω 电阻外端悬空**：`PERST#`/`CLKREQ#`/`PEWAKE#`/`DEVSLP` 的 0Ω/10kΩ 电阻外端在网表中无后续连接，PCIe 设备复位与唤醒信号当前未接核心板 GPIO。
-7. **调试串口 `LINUX_RX_T`/`LINUX_TX_T` 未连核心板**：`H1` 排针的 UART 信号仅在 `D7`/`D8`、`R126`/`R127`/`R137`/`R138` 之间，网表中未连接到 `M1.UART0_TXD/RXD`（pin 193/194），当前为预留未连通状态。
+1. **ETH1 PHY 的 MDC/MDIO 交叉（确定错误，必须改线）**：`U5` (`YT8531H-CA`, PHY1) pin13 `MDC` 接 `ETH1_MDIO_M1` (`M1.218`, `GPIO1_D3`)、pin14 `MDIO` 接 `ETH1_MDC_M1` (`M1.219`, `GPIO1_D2`)；而 `U17` (PHY0) pin13 `MDC` 接 `ETH0_MDC_M0` (`M1.115`)、pin14 `MDIO` 接 `ETH0_MDIO_M0` (`M1.113`) 正确。MDC 是 SoC 输出时钟、MDIO 是双向数据线，接反后 Linux RK3576 GMAC 驱动无法通过 MDIO 读到 PHY ID，ETH1 初始化失败；RGMII 数据通路虽独立，但该网口在软件侧不可用。
+2. **`5V_HDMI` 网络无驱动源**：网表中 `5V_HDMI` 仅连接 `Q5.1(G)`、`R86.2`、`R92.2`，未找到与 `VCC5V` 或 HDMI 5V 的连接。若确为悬空，HDMI TX 的 CEC/DDC 电平转换与 1.8kΩ 上拉无法工作。
+3. **`VCC_3V3` 网络无驱动源**：仅连接 `R17.2`、`R18.2`（`GPIO4_C1` 上拉与 `Q1`/`Q2` 栅极上拉），与 main `VCC3V3` 不同名。需核对是否网表导出遗漏电源符号或原理图上应接到 `VCC3V3`。
+4. **`R1` 阻值字段与料号冲突**：`R1` 的 `Value` = `10Ω`，但型号 `FRC0402F1003TS` 与 Description 为 `100kΩ`。按 Value 字段作为 SD 卡 `DET` 上拉会导致强上拉，打样前以原理图/BOM 实际值为准。
+
+### 已核实为正常的设计
+
+- **USB 3.0 SuperSpeed 差分对极性**：`USB1` 与 `USB2` 二选一贴装时，`A10/A11` (SSRX2) 的 P/N 定义相反，但 USB 3.x SuperSpeed 接收机支持极性反转（8b/10b 编码 + CDR 链路训练自动校正），不构成错误。注意 **USB 2.0 D+/D- 与 HDMI TMDS 不可交换极性**。
+- **M.2 控制信号**：`PERST#`/`CLKREQ#`/`PEWAKE#` 均经 0Ω 电阻接 `GPIO0`（见 §4.6），`DEVSLP` 经 10kΩ 上拉，`DAS/DSS` 经 3.3kΩ 串 LED，无悬空。
+- **调试串口**：`H1` 经 `R126`/`R127` 1kΩ 串阻接 `M1.UART0_TXD/RXD`（pin 193/194），连通。
 
 ---
 
