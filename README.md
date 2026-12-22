@@ -264,6 +264,7 @@ flowchart LR
 ## 8. 网表核验发现（打样前务必对照原理图确认）
 
 1. **ETH1 PHY 的 MDC/MDIO 交叉（确定错误，必须改线）**：`U5` (`YT8531H-CA`, PHY1) pin13 `MDC` 接 `ETH1_MDIO_M1` (`M1.218`, `GPIO1_D3`)、pin14 `MDIO` 接 `ETH1_MDC_M1` (`M1.219`, `GPIO1_D2`)；而 `U17` (PHY0) pin13 `MDC` 接 `ETH0_MDC_M0` (`M1.115`)、pin14 `MDIO` 接 `ETH0_MDIO_M0` (`M1.113`) 正确。MDC 是 SoC 输出时钟、MDIO 是双向数据线，接反后 Linux RK3576 GMAC 驱动无法通过 MDIO 读到 PHY ID，ETH1 初始化失败；RGMII 数据通路虽独立，但该网口在软件侧不可用。
+   - **V1.0 飞线修法**：热风拆 `U5`，将 pin13 / pin14 抬脚脱离原焊盘（或在两脚出线 ~1 mm 处割断），焊回后用两根漆包线交叉连接：`U5.pin13 (MDC)` → `R16.2`（`ETH1_MDC_M1` 网络，`M1.219`），`U5.pin14 (MDIO)` → `R15.2`（`ETH1_MDIO_M1` 网络，`M1.218`）。`R15`/`R16` 均为 1.8kΩ 上拉至 `VDDIO_PHY1`，留在原网络不动，与 ETH0 侧 `R44`/`R45` 一致；PHY 地址由 `PHYAD0/1/2` 决定，不受影响。下一版改板只需在原理图中交换 `U5` pin13/14 的网络。
 2. **`5V_HDMI` 网络无驱动源**：网表中 `5V_HDMI` 仅连接 `Q5.1(G)`、`R86.2`、`R92.2`，未找到与 `VCC5V` 或 HDMI 5V 的连接。若确为悬空，HDMI TX 的 CEC/DDC 电平转换与 1.8kΩ 上拉无法工作。
 3. **`VCC_3V3` 网络无驱动源**：仅连接 `R17.2`、`R18.2`（`GPIO4_C1` 上拉与 `Q1`/`Q2` 栅极上拉），与 main `VCC3V3` 不同名。需核对是否网表导出遗漏电源符号或原理图上应接到 `VCC3V3`。
 4. **`R1` 阻值字段与料号冲突**：`R1` 的 `Value` = `10Ω`，但型号 `FRC0402F1003TS` 与 Description 为 `100kΩ`。按 Value 字段作为 SD 卡 `DET` 上拉会导致强上拉，打样前以原理图/BOM 实际值为准。
