@@ -102,8 +102,8 @@ flowchart LR
 
 | 通道 | RJ45 | PHY | 核心板引脚组 | 时钟 |
 |---|---|---|---|---|
-| ETH0 | `RJ2` `HR911130A` | `U17` `YT8531H-CA` | `ETH0_*_M0` (`GPIO3` 组，M1 pin 113~131) | `X1` 24 MHz |
-| ETH1 | `RJ3` `HR911130A` | `U5` `YT8531H-CA` | `ETH1_*_M1` (`GPIO1` 组，M1 pin 213~230) | `X2` 24 MHz |
+| ETH0 | `RJ2` `HR911130A` | `U17` `YT8531H-CA` | `ETH0_*_M0` (`GPIO3` 组，M1 pin 113~131，另 PTP 信号 243/245/246) | `X1` 24 MHz |
+| ETH1 | `RJ3` `HR911130A` | `U5` `YT8531H-CA` | `ETH1_*_M1` (`GPIO1` 组，M1 pin 177~181、213~230) | `X2` 24 MHz |
 
 信号链路：`RJ45 MDI0~MDI3` ↔ `YT8531H TRXP0~TRXP3` ↔ `RGMII TXD[3:0]/TX_CTL/TX_CLK + RXD[3:0]/RX_CTL/RX_CLK` ↔ `M1`。
 管理总线：`ETH0_MDC_M0` / `ETH0_MDIO_M0`（`U17` pin13/14）、`ETH1_MDC_M1` / `ETH1_MDIO_M1`（`U5`，见 §8 异常项）。中断/唤醒：`GMAC0_INT/PMEB` → `M1.88 (GPIO3_A1)`，`GMAC1_INT/PMEB` → `M1.186 (GPIO0_B4)`；PTP 信号 `ETH0_PTP_REFCLK_M0`、`ETH0_PPSCLK_M0`、`ETH0_PPSTRIG_M0`、`ETH1_PPSCLK_M1`、`ETH1_PPSTRIG_M1` 已引出至 `M1`。
@@ -193,7 +193,7 @@ flowchart LR
 |---|---|---|
 | 5V 电源输入 | `VCC5V` (pin 2~6) | 已接 `VCC5V` |
 | S3 电源与 IO 电平 | `VCC_3V3_S3`(137), `VCC_1V8_S3`(136), `VCCIO5`(135), `1V8`(138) | 已接（0Ω 跨接至 3V3 / 1.8V 域） |
-| GND | 44 个引脚 | 全接 GND |
+| GND | 40 个引脚 | 全接 GND |
 | ETH0 RGMII | `ETH0_*_M0` (`GPIO3` 组) | 已接 `U17` + `RJ2` |
 | ETH1 RGMII | `ETH1_*_M1` (`GPIO1` 组) | 已接 `U5` + `RJ3` |
 | HDMI TX | `HDMI_TX_D0~D2/CLK/SBD` (pin 60~69) | 已接 `U36` |
